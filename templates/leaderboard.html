@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block titulo %}Leaderboard{% endblock %}
+{% block conteudo %}
+<style>
+    .podio { display: flex; align-items: flex-end; justify-content: center; gap: 1rem; margin: 1rem 0 2rem; }
+    .podio .lugar { flex: 1 1 0; max-width: 260px; text-align: center; border-radius: .75rem .75rem 0 0; padding: 1rem .75rem; color: #3b3200; }
+    .podio .p1 { min-height: 230px; background: linear-gradient(180deg, #ffe27a, #f5c518); order: 2; }
+    .podio .p2 { min-height: 190px; background: linear-gradient(180deg, #e9ecef, #bfc5cc); order: 1; color: #2b2f33; }
+    .podio .p3 { min-height: 160px; background: linear-gradient(180deg, #e8b98a, #c98a4b); order: 3; color: #3a2108; }
+    .podio .medalha { font-size: 2.6rem; line-height: 1; }
+    .podio .tempo { font-size: 1.8rem; font-weight: 700; font-family: monospace; }
+    .linha-1 td { background: #fff8db !important; } .linha-2 td { background: #f3f4f6 !important; } .linha-3 td { background: #fbefe3 !important; }
+    @media (max-width: 575px) { .podio { flex-direction: column; align-items: stretch; } .podio .lugar { max-width: none; min-height: 0 !important; border-radius: .75rem; order: 0 !important; } }
+</style>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h1 class="h3 mb-0"><i class="bi bi-trophy-fill text-warning me-2"></i>Leaderboard</h1>
+    <form method="get" class="d-flex align-items-center gap-2">
+        <label class="small text-muted mb-0">Turma</label>
+        <select name="turma" class="form-select" onchange="this.form.submit()">
+            <option value="">Geral (todas as turmas)</option>
+            {% for t in turmas %}<option value="{{ t }}" {% if filtro.turma == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+        </select>
+    </form>
+</div>
+<p class="small text-muted">Apenas sessões concluídas, ordenadas pelo menor Tempo Total (tempo de jogo + {{ pen_s }} s por cada resposta errada).</p>
+
+{% if ranking %}
+<div class="podio">
+    {% for x in podio %}
+    <div class="lugar p{{ x.posicao }}">
+        <div class="medalha">{{ ['🥇','🥈','🥉'][x.posicao - 1] }}</div>
+        <div class="fw-bold fs-5 mt-1">{{ x.nome_aluno }}</div>
+        <div class="small">{{ x.numero_aluno or '—' }} · {{ x.turma }}</div>
+        <div class="tempo mt-2">{{ x.tempo_final|mmss }}</div>
+        <div class="small">{{ x.n_respostas }} tentativas · {{ x.erros }} erro{{ 's' if x.erros != 1 }}{% if x.erros %} (+{{ x.penalizacao|mmss }}){% endif %}</div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+            <tr><th class="text-center" style="width:70px">#</th><th>Nome</th><th>Nº de aluno</th><th>Turma</th>
+                <th class="text-center">Tempo Total</th><th class="text-center">Tentativas</th><th class="text-center">Erros / penalização</th><th></th></tr>
+            </thead>
+            <tbody>
+            {% for x in ranking %}
+            <tr class="{{ 'linha-' ~ x.posicao if x.posicao <= 3 }}">
+                <td class="text-center fs-5">{{ ['🥇','🥈','🥉'][x.posicao - 1] if x.posicao <= 3 else x.posicao }}</td>
+                <td class="fw-semibold">{{ x.nome_aluno }}</td>
+                <td>{{ x.numero_aluno or '—' }}</td>
+                <td><span class="badge badge-sala">{{ x.turma }}</span></td>
+                <td class="text-center font-monospace fw-bold">{{ x.tempo_final|mmss }}</td>
+                <td class="text-center">{{ x.n_respostas }}</td>
+                <td class="text-center text-nowrap">{% if x.erros %}<span class="text-danger">{{ x.erros }} erro{{ 's' if x.erros != 1 }} · +{{ x.penalizacao|mmss }}</span>{% else %}<span class="text-success">0 erros</span>{% endif %}</td>
+                <td class="text-end"><a href="/resultados/{{ x.id }}" class="btn btn-sm btn-outline-primary">Ver Detalhes</a></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card p-4 text-center text-muted">Ainda não há sessões concluídas{{ ' nesta turma' if filtro.turma }}.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulo %}Backoffice{% endblock %} · Escape Room Gestão em Saúde</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root { --er-primary: #0f6e6e; --er-primary-dark: #0b5252; }
+        body { background: #f4f6f8; }
+        .navbar { background: linear-gradient(90deg, var(--er-primary-dark), var(--er-primary)); }
+        .navbar .nav-link { color: rgba(255,255,255,.8); }
+        .navbar .nav-link.active, .navbar .nav-link:hover { color: #fff; }
+        .navbar .nav-link.active { border-bottom: 2px solid #fff; }
+        .card { border: 0; box-shadow: 0 1px 3px rgba(16,24,40,.08); border-radius: .75rem; }
+        .stat-card .valor { font-size: 1.9rem; font-weight: 700; color: var(--er-primary-dark); }
+        .stat-card .rotulo { color: #6c757d; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
+        .btn-primary { background: var(--er-primary); border-color: var(--er-primary); }
+        .btn-primary:hover { background: var(--er-primary-dark); border-color: var(--er-primary-dark); }
+        .table > :not(caption) > * > * { vertical-align: middle; }
+        .enunciado { max-width: 420px; }
+        .badge-sala { background: #e6f2f2; color: var(--er-primary-dark); font-weight: 600; }
+        .inativa td { color: #9aa0a6; }
+        .opcao-row { border: 1px solid #dee2e6; border-radius: .5rem; padding: .5rem .75rem; }
+        .opcao-row.is-correta { border-color: #198754; background: #f0faf4; }
+        footer { color: #9aa0a6; font-size: .8rem; }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-md navbar-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-semibold" href="/backoffice"><i class="bi bi-door-closed-fill me-2"></i>Escape Room · Backoffice</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link {% if ativo == 'painel' %}active{% endif %}" href="/backoffice"><i class="bi bi-speedometer2 me-1"></i>Painel</a></li>
+                <li class="nav-item"><a class="nav-link {% if ativo == 'perguntas' %}active{% endif %}" href="/perguntas"><i class="bi bi-question-circle me-1"></i>Perguntas</a></li>
+                <li class="nav-item"><a class="nav-link {% if ativo == 'resultados' %}active{% endif %}" href="/resultados"><i class="bi bi-bar-chart-line me-1"></i>Resultados</a></li>
+                <li class="nav-item"><a class="nav-link {% if ativo == 'leaderboard' %}active{% endif %}" href="/leaderboard"><i class="bi bi-trophy me-1"></i>Leaderboard</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main class="container pb-5">
+    {% if msg %}
+    <div class="alert alert-{{ tipo or 'success' }} alert-dismissible fade show" role="alert">
+        {{ msg }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+    {% block conteudo %}{% endblock %}
+</main>
+
+<footer class="container pb-4 text-center">
+    Escape Room Digital — Gestão em Saúde · ESTG-IPVC
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

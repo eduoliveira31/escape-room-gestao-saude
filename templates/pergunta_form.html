@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+{% set voltar_url = p.voltar if p.voltar and p.voltar.startswith('/perguntas') else '/perguntas' %}
+<style>[hidden] { display: none !important; }</style>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">{{ titulo }}</h1>
+    <a href="{{ voltar_url }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Voltar</a>
+</div>
+
+{% if erros %}
+<div class="alert alert-danger">
+    <strong>Corrija os seguintes pontos:</strong>
+    <ul class="mb-0">{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<form method="post" class="card p-4" id="form-pergunta">
+    <input type="hidden" name="voltar" value="{{ p.voltar or '' }}">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label">Tipo de pergunta *</label>
+            {% if p.id %}
+            <div><span class="badge {{ TIPO_COR.get(p.tipo, 'text-bg-dark') }} fs-6">{{ tipos.get(p.tipo, p.tipo) }}</span></div>
+            <input type="hidden" name="tipo" id="tipo" value="{{ p.tipo }}">
+            <div class="form-text">O tipo não pode ser alterado depois de criada.</div>
+            {% else %}
+            <select name="tipo" id="tipo" class="form-select">
+                {% for k, nome in tipos.items() %}<option value="{{ k }}" {% if p.tipo == k %}selected{% endif %}>{{ nome }}</option>{% endfor %}
+            </select>
+            {% endif %}
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Sala *</label>
+            <select name="id_sala" class="form-select" required>
+                <option value="">— escolher —</option>
+                {% for s in salas %}<option value="{{ s.id }}" {% if p.id_sala == s.id|string %}selected{% endif %}>{{ s.ordem }}. {{ s.nome_sala }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Tema</label>
+            <input name="tema" class="form-control" value="{{ p.tema }}" maxlength="100" list="temas" placeholder="ex.: Gestão de Stocks">
+            <datalist id="temas">{% for t in temas %}<option value="{{ t }}">{% endfor %}</datalist>
+        </div>
+        <div class="col-12">
+            <label class="form-label">Enunciado *</label>
+            <textarea name="enunciado" class="form-control" rows="3" required>{{ p.enunciado }}</textarea>
+        </div>
+
+        <!-- ============ ESCOLHA MÚLTIPLA ============ -->
+        <div class="col-12" data-tipos="escolha_multipla">
+            <label class="form-label mb-1">Opções de resposta *</label>
+            <div class="form-text mt-0 mb-2">Preencha 3 ou 4 opções e marque a correta com o botão à esquerda.</div>
+            {% for o in p.opcoes %}
+            <div class="opcao-row d-flex align-items-center gap-2 mb-2 {% if p.correta == o.slot|string %}is-correta{% endif %}">
+                <input class="form-check-input mt-0 flex-shrink-0" type="radio" name="correta" value="{{ o.slot }}"
+                       id="correta{{ o.slot }}" {% if p.correta == o.slot|string %}checked{% endif %} title="Marcar como correta">
+                <label for="correta{{ o.slot }}" class="fw-semibold text-muted" style="width:1.5rem">{{ "ABCD"[o.slot - 1] }}</label>
+                <input type="hidden" name="opcao_id_{{ o.slot }}" value="{{ o.id or '' }}">
+                <input name="opcao_texto_{{ o.slot }}" class="form-control" value="{{ o.texto }}" maxlength="255"
+                       placeholder="Opção {{ o.slot }}{% if o.slot > 3 %} (opcional){% endif %}">
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- ============ VERDADEIRO / FALSO ============ -->
+        <div class="col-12" data-tipos="vf">
+            <label class="form-label d-block">A afirmação do enunciado é… *</label>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="vf_correta" id="vf_v" value="V" {% if p.vf_correta == 'V' %}checked{% endif %}>
+                <label class="form-check-label" for="vf_v">Verdadeira</label>
+            </div>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="vf_correta" id="vf_f" value="F" {% if p.vf_correta == 'F' %}checked{% endif %}>
+                <label class="form-check-label" for="vf_f">Falsa</label>
+            </div>
+            <div class="form-text">As opções «Verdadeiro» e «Falso» são criadas automaticamente.</div>
+        </div>
+
+        <!-- ============ CAMPOS COMUNS DOS DESAFIOS ============ -->
+        <div class="col-12" data-tipos="correspondencia classificacao_vd cofre ordenacao">
+            <div class="border rounded p-3 bg-light">
+                <div class="fw-semibold mb-2"><i class="bi bi-puzzle me-1"></i>Textos do desafio <span class="text-muted fw-normal small">(opcionais, enviados ao jogo)</span></div>
+                <div class="row g-2">
+                    <div class="col-md-6"><label class="form-label small mb-1">Título</label>
+                        <input name="d_titulo" class="form-control" value="{{ p.d_titulo }}" maxlength="150" placeholder="ex.: Quem cuida de quem?"></div>
+                    <div class="col-md-6"><label class="form-label small mb-1">Interação</label>
+                        <input name="d_interacao" class="form-control" value="{{ p.d_interacao }}" maxlength="150" placeholder="ex.: Quadro de distribuição de doentes"></div>
+                    <div class="col-12"><label class="form-label small mb-1">Instrução para o aluno</label>
+                        <textarea name="d_instrucao" class="form-control" rows="2">{{ p.d_instrucao }}</textarea></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ CORRESPONDÊNCIA ============ -->
+        <div class="col-12" data-tipos="correspondencia">
+            <label class="form-label mb-1">Pares a ligar *</label>
+            <div class="form-text mt-0 mb-2">Cada linha é um par certo: o item da esquerda liga ao da direita. O jogo baralha a coluna da direita. Mínimo 2, máximo 8 pares.</div>
+            <div id="lista-pares" data-min="2" data-max="8">
+                {% for par in p.pares %}
+                <div class="linha opcao-row d-flex gap-2 mb-2">
+                    <input name="par_esq" class="form-control" value="{{ par.esquerda }}" placeholder="Item da esquerda (descrição)">
+                    <span class="align-self-center text-muted">→</span>
+                    <input name="par_dir" class="form-control" value="{{ par.direita }}" placeholder="Item da direita (método)">
+                    <button type="button" class="btn btn-outline-danger btn-remover" title="Remover"><i class="bi bi-x-lg"></i></button>
+                </div>
+                {% endfor %}
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-add="lista-pares" data-tpl="tpl-par"><i class="bi bi-plus-lg me-1"></i>Adicionar par</button>
+        </div>
+
+        <!-- ============ CLASSIFICAÇÃO V/D ============ -->
+        <div class="col-12" data-tipos="classificacao_vd">
+            <label class="form-label mb-1">Itens a classificar *</label>
+            <div class="form-text mt-0 mb-2">V = vantagem, D = desvantagem. O aluno classifica todos os itens numa única pergunta. Máximo 10 itens.</div>
+            <div id="lista-vd" data-min="1" data-max="10">
+                {% for it in p.vd_itens %}
+                <div class="linha opcao-row d-flex gap-2 mb-2">
+                    <input name="vd_texto" class="form-control" value="{{ it.texto }}" placeholder="Característica / item">
+                    <select name="vd_class" class="form-select" style="max-width:11rem">
+                        <option value="V" {% if it.correta == 'V' %}selected{% endif %}>V — Vantagem</option>
+                        <option value="D" {% if it.correta == 'D' %}selected{% endif %}>D — Desvantagem</option>
+                    </select>
+                    <button type="button" class="btn btn-outline-danger btn-remover" title="Remover"><i class="bi bi-x-lg"></i></button>
+                </div>
+                {% endfor %}
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-add="lista-vd" data-tpl="tpl-vd"><i class="bi bi-plus-lg me-1"></i>Adicionar item</button>
+        </div>
+
+        <!-- ============ COFRE ============ -->
+        <div class="col-12" data-tipos="cofre">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label mb-1">Chave (algarismo → teoria) *</label>
+                    <div class="form-text mt-0 mb-2">Os algarismos são atribuídos por ordem: 1, 2, 3… (2 a 9 linhas).</div>
+                    <div id="lista-chave" data-min="2" data-max="9" data-numerar>
+                        {% for t in p.chave %}
+                        <div class="linha opcao-row d-flex gap-2 mb-2">
+                            <span class="num align-self-center fw-bold text-muted" style="width:1.5rem"></span>
+                            <input name="chave_teoria" class="form-control" value="{{ t }}" placeholder="Teoria da administração">
+                            <button type="button" class="btn btn-outline-danger btn-remover" title="Remover"><i class="bi bi-x-lg"></i></button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-add="lista-chave" data-tpl="tpl-chave"><i class="bi bi-plus-lg me-1"></i>Adicionar teoria</button>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label mb-1">Ordem dos métodos *</label>
+                    <div class="form-text mt-0 mb-2">Um método por posição do código (1.º algarismo, 2.º algarismo…).</div>
+                    <div id="lista-ordem" data-min="1" data-max="9" data-numerar>
+                        {% for m in p.ordem_metodos %}
+                        <div class="linha opcao-row d-flex gap-2 mb-2">
+                            <span class="num align-self-center fw-bold text-muted" style="width:1.5rem"></span>
+                            <input name="ordem_metodo" class="form-control" value="{{ m }}" placeholder="Método de trabalho">
+                            <button type="button" class="btn btn-outline-danger btn-remover" title="Remover"><i class="bi bi-x-lg"></i></button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-add="lista-ordem" data-tpl="tpl-ordem"><i class="bi bi-plus-lg me-1"></i>Adicionar método</button>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Código correto *</label>
+                    <input name="cofre_codigo" class="form-control font-monospace" value="{{ p.codigo }}" maxlength="9" inputmode="numeric" pattern="[0-9]*" placeholder="ex.: 12345">
+                    <div class="form-text">Um algarismo por método, usando só algarismos da chave.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ ORDENAÇÃO ============ -->
+        <div class="col-12" data-tipos="ordenacao">
+            <label class="form-label mb-1">Cartões, pela ORDEM CORRETA *</label>
+            <div class="form-text mt-0 mb-2">Escreva-os já na ordem certa; o jogo baralha-os automaticamente. 2 a 8 cartões.</div>
+            <div id="lista-ord" data-min="2" data-max="8" data-numerar>
+                {% for it in p.ord_itens %}
+                <div class="linha opcao-row d-flex gap-2 mb-2">
+                    <span class="num align-self-center fw-bold text-muted" style="width:1.5rem"></span>
+                    <input name="ord_item" class="form-control" value="{{ it }}" placeholder="Cartão">
+                    <button type="button" class="btn btn-outline-danger btn-remover" title="Remover"><i class="bi bi-x-lg"></i></button>
+                </div>
+                {% endfor %}
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-add="lista-ord" data-tpl="tpl-ord"><i class="bi bi-plus-lg me-1"></i>Adicionar cartão</button>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Explicação <span class="text-muted small">(mostrada ao aluno após responder)</span></label>
+            <textarea name="explicacao" class="form-control" rows="3">{{ p.explicacao }}</textarea>
+        </div>
+        <div class="col-12">
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="ativa" id="ativa" value="1" {% if p.ativa %}checked{% endif %}>
+                <label class="form-check-label" for="ativa">Pergunta ativa (disponível no jogo)</label>
+            </div>
+        </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary"><i class="bi bi-save me-1"></i>Guardar</button>
+        <a href="{{ voltar_url }}" class="btn btn-link">Cancelar</a>
+    </div>
+</form>
+
+<!-- Modelos das linhas dinâmicas -->
+<template id="tpl-par"><div class="linha opcao-row d-flex gap-2 mb-2">
+    <input name="par_esq" class="form-control" placeholder="Item da esquerda (descrição)"><span class="align-self-center text-muted">→</span>
+    <input name="par_dir" class="form-control" placeholder="Item da direita (método)">
+    <button type="button" class="btn btn-outline-danger btn-remover" title="Remover"><i class="bi bi-x-lg"></i></button></div></template>
+<template id="tpl-vd"><div class="linha opcao-row d-flex gap-2 mb-2">
+    <input name="vd_texto" class="form-control" placeholder="Característica / item">
+    <select name="vd_class" class="form-select" style="max-width:11rem"><option value="V">V — Vantagem</option><option value="D">D — Desvantagem</option></select>
+    <button type="button" class="btn btn-outline-danger btn-remover" title="Remover"><i class="bi bi-x-lg"></i></button></div></template>
+<template id="tpl-chave"><div class="linha opcao-row d-flex gap-2 mb-2">
+    <span class="num align-self-center fw-bold text-muted" style="width:1.5rem"></span>
+    <input name="chave_teoria" class="form-control" placeholder="Teoria da administração">
+    <button type="button" class="btn btn-outline-danger btn-remover" title="Remover"><i class="bi bi-x-lg"></i></button></div></template>
+<template id="tpl-ordem"><div class="linha opcao-row d-flex gap-2 mb-2">
+    <span class="num align-self-center fw-bold text-muted" style="width:1.5rem"></span>
+    <input name="ordem_metodo" class="form-control" placeholder="Método de trabalho">
+    <button type="button" class="btn btn-outline-danger btn-remover" title="Remover"><i class="bi bi-x-lg"></i></button></div></template>
+<template id="tpl-ord"><div class="linha opcao-row d-flex gap-2 mb-2">
+    <span class="num align-self-center fw-bold text-muted" style="width:1.5rem"></span>
+    <input name="ord_item" class="form-control" placeholder="Cartão">
+    <button type="button" class="btn btn-outline-danger btn-remover" title="Remover"><i class="bi bi-x-lg"></i></button></div></template>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var tipoEl = document.getElementById('tipo');
+
+    // Mostra só os campos do tipo escolhido; os campos escondidos ficam desativados (não são enviados).
+    function atualizar() {
+        var t = tipoEl.value;
+        document.querySelectorAll('[data-tipos]').forEach(function (sec) {
+            var ativo = sec.dataset.tipos.split(' ').indexOf(t) !== -1;
+            sec.hidden = !ativo;
+            sec.querySelectorAll('input, select, textarea').forEach(function (i) { i.disabled = !ativo; });
+        });
+    }
+
+    function renumerar(lista) {
+        if (lista.hasAttribute('data-numerar')) {
+            lista.querySelectorAll('.linha .num').forEach(function (n, i) { n.textContent = i + 1; });
+        }
+    }
+
+    document.addEventListener('click', function (e) {
+        var add = e.target.closest('[data-add]');
+        if (add) {
+            var lista = document.getElementById(add.dataset.add);
+            if (lista.querySelectorAll('.linha').length >= parseInt(lista.dataset.max, 10)) return;
+            lista.appendChild(document.getElementById(add.dataset.tpl).content.cloneNode(true));
+            renumerar(lista);
+            var inputs = lista.querySelectorAll('.linha:last-child input');
+            if (inputs.length) inputs[0].focus();
+            return;
+        }
+        var rem = e.target.closest('.btn-remover');
+        if (rem) {
+            var lst = rem.closest('[data-min]');
+            if (lst.querySelectorAll('.linha').length <= parseInt(lst.dataset.min, 10)) return;
+            rem.closest('.linha').remove();
+            renumerar(lst);
+        }
+    });
+
+    // destaca a opção correta (escolha múltipla)
+    document.querySelectorAll('input[name="correta"]').forEach(function (r) {
+        r.addEventListener('change', function () {
+            document.querySelectorAll('.opcao-row').forEach(function (row) { row.classList.remove('is-correta'); });
+            r.closest('.opcao-row').classList.add('is-correta');
+        });
+    });
+
+    tipoEl.addEventListener('change', atualizar);
+    document.querySelectorAll('[data-numerar]').forEach(renumerar);
+    atualizar();
+})();
+</script>
+{% endblock %}

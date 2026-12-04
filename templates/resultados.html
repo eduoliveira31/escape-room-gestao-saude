@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block titulo %}Resultados{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Resultados e Estatísticas dos Alunos</h1>
+    <div class="btn-group">
+        <a href="/resultados/exportar.csv{{ '?' ~ query if query }}" class="btn btn-primary"><i class="bi bi-filetype-csv me-1"></i>Exportar CSV</a>
+        <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown"></button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="/resultados/exportar.csv{{ '?' ~ query if query }}">Resumo por aluno</a></li>
+            <li><a class="dropdown-item" href="/resultados/exportar-detalhado.csv{{ '?' ~ query if query }}">Detalhado (todas as respostas)</a></li>
+        </ul>
+    </div>
+</div>
+
+<form class="card p-3 mb-3" method="get">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label small mb-1">Aluno (nome ou número)</label>
+            <input type="search" name="q" id="q" value="{{ filtro.q }}" class="form-control" placeholder="Pesquisar…">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Turma</label>
+            <select name="turma" class="form-select" onchange="this.form.submit()">
+                <option value="">Todas as turmas</option>
+                {% for t in turmas %}<option value="{{ t }}" {% if filtro.turma == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Estado</label>
+            <select name="estado" class="form-select" onchange="this.form.submit()">
+                <option value="">Todas as sessões</option>
+                <option value="concluidas" {% if filtro.estado == 'concluidas' %}selected{% endif %}>Concluídas</option>
+                <option value="em_curso" {% if filtro.estado == 'em_curso' %}selected{% endif %}>Em curso / abandonadas</option>
+            </select>
+        </div>
+    </div>
+    {% if filtro.q or filtro.turma or filtro.estado %}
+    <div class="mt-2"><a href="/resultados" class="small">Limpar filtros</a></div>
+    {% endif %}
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+            <tr>
+                <th>Aluno</th><th>Número</th><th>Turma</th><th>Data</th><th class="text-center">Tempo Total</th>
+                <th class="text-center">Certas</th><th class="text-center">Erros</th><th class="text-center">Estado</th><th class="text-end"></th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for s in sessoes %}
+            <tr>
+                <td class="fw-semibold">{{ s.nome_aluno }}</td>
+                <td>{{ s.numero_aluno or '—' }}</td>
+                <td><span class="badge badge-sala">{{ s.turma }}</span></td>
+                <td class="small">{{ s.inicio|data_pt }}</td>
+                <td class="text-center font-monospace fw-bold">{{ s.tempo_final|mmss if s.fim else '—' }}</td>
+                <td class="text-center">{{ s.n_certas }}/{{ s.n_respostas }}</td>
+                <td class="text-center">{% if s.erros %}<span class="text-danger fw-semibold">{{ s.erros }}</span>{% else %}<span class="text-success">0</span>{% endif %}</td>
+                <td class="text-center">
+                    {% if s.fim %}<span class="badge text-bg-success">Concluída</span>
+                    {% else %}<span class="badge text-bg-secondary">Em curso</span>{% endif %}
+                </td>
+                <td class="text-end text-nowrap">
+                    <a href="/resultados/{{ s.id }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye me-1"></i>Ver Detalhes</a>
+                    <form method="post" action="/resultados/{{ s.id }}/eliminar" class="d-inline"
+                          onsubmit="return confirm('Eliminar a sessão de {{ s.nome_aluno|e }} e todas as respostas?');">
+                        <button class="btn btn-sm btn-outline-danger" title="Eliminar sessão"><i class="bi bi-trash"></i></button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" class="text-center text-muted py-4">Não há sessões registadas{{ ' com estes filtros' if filtro.q or filtro.turma or filtro.estado }}.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="small text-muted mt-2">{{ sessoes|length }} sessão(ões). Tempo Total = tempo de jogo + {{ pen_s }} s por cada resposta errada.</p>
+<script>
+    // pesquisa automática ao parar de escrever
+    (function () {
+        var q = document.getElementById('q'), t;
+        if (!q) return;
+        q.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { q.form.submit(); }, 600); });
+        if (q.value) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+    })();
+</script>
+{% endblock %}

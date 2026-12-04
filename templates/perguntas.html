@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block titulo %}Perguntas{% endblock %}
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Gestão de Perguntas</h1>
+    <a href="/perguntas/nova?{{ {'sala': filtro.sala, 'tipo': filtro.tipo, 'voltar': url_atual}|urlencode }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nova pergunta</a>
+</div>
+
+<form class="card p-3 mb-3" method="get" action="/perguntas">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Sala</label>
+            <select name="sala" class="form-select" onchange="this.form.submit()">
+                <option value="">Todas</option>
+                {% for s in salas %}<option value="{{ s.id }}" {% if filtro.sala == s.id|string %}selected{% endif %}>{{ s.ordem }}. {{ s.nome_sala }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Tema</label>
+            <select name="tema" class="form-select" onchange="this.form.submit()">
+                <option value="">Todos</option>
+                {% for t in temas %}<option value="{{ t }}" {% if filtro.tema == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Tipo</label>
+            <select name="tipo" class="form-select" onchange="this.form.submit()">
+                <option value="">Todos</option>
+                {% for k, nome in tipos.items() %}<option value="{{ k }}" {% if filtro.tipo == k %}selected{% endif %}>{{ nome }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Estado</label>
+            <select name="estado" class="form-select" onchange="this.form.submit()">
+                <option value="">Todas</option>
+                <option value="ativas" {% if filtro.estado == 'ativas' %}selected{% endif %}>Ativas</option>
+                <option value="inativas" {% if filtro.estado == 'inativas' %}selected{% endif %}>Inativas</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Pesquisar enunciado</label>
+            <input type="search" name="q" value="{{ filtro.q }}" class="form-control" placeholder="Texto…">
+        </div>
+        <div class="col-md-1 d-grid">
+            <button class="btn btn-outline-secondary" title="Filtrar"><i class="bi bi-funnel"></i></button>
+        </div>
+    </div>
+    {% if filtro.sala or filtro.tema or filtro.tipo or filtro.estado or filtro.q %}
+    <div class="mt-2"><a href="/perguntas" class="small">Limpar filtros</a></div>
+    {% endif %}
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+            <tr>
+                <th>#</th><th>Sala</th><th>Pergunta</th><th>Tema</th>
+                <th class="text-center">Respostas</th><th class="text-center">Estado</th><th class="text-end">Ações</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for p in perguntas %}
+            <tr class="{{ '' if p.ativa else 'inativa' }}">
+                <td>{{ p.id }}</td>
+                <td><span class="badge badge-sala">{{ p.ordem }}. {{ p.nome_sala }}</span></td>
+                <td class="enunciado">
+                    <div class="mb-1"><span class="badge {{ TIPO_COR.get(p.tipo, 'text-bg-dark') }}">{{ TIPOS.get(p.tipo, p.tipo) }}</span></div>
+                    <div>{{ p.enunciado }}</div>
+                    <div class="small text-success"><i class="bi bi-check2-circle"></i> {{ p.resposta_correta or '— sem solução válida —' }}
+                        <span class="text-muted">· {{ p.detalhe }}</span></div>
+                </td>
+                <td class="small">{{ p.tema or '—' }}</td>
+                <td class="text-center small">
+                    {{ p.n_respostas }}
+                    {% if p.taxa is not none %}<div class="text-muted">{{ "%.0f"|format(p.taxa) }}% acerto</div>{% endif %}
+                </td>
+                <td class="text-center">
+                    <form method="post" action="/perguntas/{{ p.id }}/alternar" class="d-inline">
+                        <input type="hidden" name="voltar" value="{{ url_atual }}">
+                        <button class="btn btn-sm {{ 'btn-success' if p.ativa else 'btn-outline-secondary' }}" title="Clique para {{ 'desativar' if p.ativa else 'ativar' }}">
+                            <i class="bi {{ 'bi-toggle-on' if p.ativa else 'bi-toggle-off' }}"></i> {{ 'Ativa' if p.ativa else 'Inativa' }}
+                        </button>
+                    </form>
+                </td>
+                <td class="text-end text-nowrap">
+                    <a href="/perguntas/{{ p.id }}/editar?{{ {'voltar': url_atual}|urlencode }}" class="btn btn-sm btn-outline-primary" title="Editar"><i class="bi bi-pencil"></i></a>
+                    <form method="post" action="/perguntas/{{ p.id }}/eliminar" class="d-inline"
+                          onsubmit="return confirm('Eliminar definitivamente a pergunta #{{ p.id }}?');">
+                        <input type="hidden" name="voltar" value="{{ url_atual }}">
+                        <button class="btn btn-sm btn-outline-danger" title="Eliminar"><i class="bi bi-trash"></i></button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center text-muted py-4">Nenhuma pergunta encontrada com estes filtros.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="small text-muted mt-2">{{ perguntas|length }} pergunta(s). Só as perguntas <strong>ativas</strong> são enviadas para o jogo.</p>
+{% endblock %}

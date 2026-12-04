@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block titulo %}Sessão #{{ s.id }}{% endblock %}
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">{{ s.nome_aluno }} <span class="text-muted fs-5">{{ s.numero_aluno or '' }}</span>
+        <span class="badge badge-sala fs-6 align-middle ms-1">{{ s.turma }}</span></h1>
+    <a href="/resultados" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Voltar</a>
+</div>
+
+<style>
+    .cartoes-topo { display: grid; grid-template-columns: repeat(3, 1fr); align-items: stretch; gap: 1rem; margin-bottom: 1rem; }
+    .cartoes-topo .stat-card { height: 100%; }
+    @media (max-width: 575px) { .cartoes-topo { grid-template-columns: 1fr; } }
+</style>
+<div class="cartoes-topo">
+    <div class="card stat-card p-3">
+        <div class="rotulo">Tempo total</div><div class="valor font-monospace">{{ s.tempo_final|mmss if s.fim else '—' }}</div>
+        <div class="small text-muted">{% if s.fim %}Jogo {{ s.tempo_total_segundos|mmss }} + {{ s.penalizacao|mmss }} penalização{% else %}Sessão em curso / não finalizada{% endif %}</div>
+    </div>
+    <div class="card stat-card p-3">
+        <div class="rotulo">Erros</div><div class="valor">{{ s.erros }}</div>
+        <div class="small text-muted">+{{ s.penalizacao|mmss }} ({{ pen_s }}s por erro)</div>
+    </div>
+    <div class="card stat-card p-3">
+        <div class="rotulo">Certas / respostas</div><div class="valor">{{ s.n_certas }}/{{ s.n_respostas }}</div>
+        <div class="small text-muted">cada tentativa conta como resposta</div>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <h2 class="h6 mb-2">Desempenho por sala</h2>
+    <div class="row g-2">
+        {% for ps in por_sala %}
+        <div class="col-md-4">
+            <div class="border rounded p-2">
+                <div class="fw-semibold">{{ ps.ordem }}. {{ ps.nome_sala }}</div>
+                <div class="small text-muted">{{ ps.certas }}/{{ ps.n }} certas · {{ ps.tempo|mmss }} a responder</div>
+                {% if ps.n %}
+                <div class="progress mt-1" style="height:6px"><div class="progress-bar bg-success" style="width: {{ (ps.certas / ps.n * 100)|round }}%"></div></div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead class="table-light">
+            <tr><th>#</th><th>Sala</th><th>Pergunta</th><th class="text-center">Tentativas</th><th>Resposta correta</th></tr>
+            </thead>
+            <tbody>
+            {% for r in respostas %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td><span class="badge badge-sala">{{ r.ordem }}. {{ r.nome_sala }}</span></td>
+                <td class="enunciado">
+                    <div class="mb-1"><span class="badge {{ TIPO_COR.get(r.tipo, 'text-bg-dark') }}">{{ tipos.get(r.tipo, r.tipo) }}</span></div>
+                    <div>{{ r.enunciado }}</div>
+                </td>
+                <td class="text-center text-nowrap">
+                    {% if r.acertou_final %}
+                        {% if r.n_tentativas == 1 %}<span class="badge text-bg-success">1 tentativa</span>
+                        {% else %}<span class="badge text-bg-warning">Acertou em {{ r.n_tentativas }} tentativas</span>{% endif %}
+                    {% else %}
+                        <span class="badge text-bg-danger">{{ r.n_tentativas }} tentativa{{ 's' if r.n_tentativas != 1 }} (não acertou)</span>
+                    {% endif %}
+                </td>
+                <td class="enunciado text-success">{{ r.correta_txt }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-4">Esta sessão ainda não tem respostas.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
