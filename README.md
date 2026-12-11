@@ -1,13 +1,20 @@
 # Escape Room Digital — Gestão em Saúde · Backoffice + API
 
-Aplicação FastAPI + SQLite que serve, ao mesmo tempo, de **Backoffice para o docente** e de **API REST para o jogo em Unity 6**.
+## Links de Acesso Online
+
+- **Jogar Escape Room (Alunos):** https://escape-room-gestao-saude.onrender.com/
+- **Painel Backoffice (Docente):** https://escape-room-gestao-saude.onrender.com/backoffice
+
+---
+
+Aplicação FastAPI + SQLite que serve, ao mesmo tempo, o **Jogo WebGL (Unity 6)**, o **Backoffice para o docente** e a **API REST**.
 
 ## Arranque rápido (Windows)
 
 1. Ter o **Python 3.10+** instalado (com a opção *Add python.exe to PATH*).
 2. Fazer duplo clique em **`iniciar_servidor.bat`**.
    - Na 1.ª vez cria o ambiente virtual `.venv` e instala as dependências (precisa de Internet).
-   - Abre o browser em <http://localhost:8000>.
+   - Abre o browser em <http://localhost:8000/> (jogo) e <http://localhost:8000/backoffice> (painel).
 3. Para parar: fechar a janela da consola (ou `Ctrl+C`).
 
 A base de dados `escaperoom.db` é criada automaticamente na primeira execução, com as 3 salas e as **32 perguntas/desafios oficiais**
