@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block titulo %}Resultados{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Resultados e Estatísticas dos Alunos</h1>
+    <div class="btn-group">
+        <a href="/resultados/exportar.csv{{ '?' ~ query if query }}" class="btn btn-primary"><i class="bi bi-filetype-csv me-1"></i>Exportar CSV</a>
+        <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown"></button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="/resultados/exportar.csv{{ '?' ~ query if query }}">Resumo por aluno</a></li>
+            <li><a class="dropdown-item" href="/resultados/exportar-detalhado.csv{{ '?' ~ query if query }}">Detalhado (todas as respostas)</a></li>
+        </ul>
+    </div>
+</div>
+
+<form class="card p-3 mb-3" method="get">
+    <input type="hidden" name="ordenar" value="{{ ordenar }}"><input type="hidden" name="ordem" value="{{ ordem }}">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Aluno (nome ou número)</label>
+            <input type="search" name="q" id="q" value="{{ filtro.q }}" class="form-control" placeholder="Pesquisar…">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Ano</label>
+            <select name="ano" class="form-select" onchange="this.form.submit()">
+                <option value="">Todos os anos</option>
+                {% for a in anos %}<option value="{{ a }}" {% if filtro.ano == a %}selected{% endif %}>{{ a }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Turno</label>
+            <select name="turno" class="form-select" onchange="this.form.submit()">
+                <option value="">Todos os turnos</option>
+                {% for t in turnos %}<option value="{{ t }}" {% if filtro.turno == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Estado</label>
+            <select name="estado" class="form-select" onchange="this.form.submit()">
+                <option value="">Todos</option>
+                <option value="concluidas" {% if filtro.estado == 'concluidas' %}selected{% endif %}>Concluída</option>
+                <option value="em_curso" {% if filtro.estado == 'em_curso' %}selected{% endif %}>Em curso</option>
+                <option value="nao_completadas" {% if filtro.estado == 'nao_completadas' %}selected{% endif %}>Não completada</option>
+            </select>
+        </div>
+    </div>
+    {% if filtro.q or filtro.ano or filtro.turno or filtro.estado %}
+    <div class="mt-2"><a href="/resultados" class="small">Limpar filtros</a></div>
+    {% endif %}
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+            <tr>
+                <th><a class="text-dark text-decoration-none" href="{{ cab.nome.url }}">Aluno {{ cab.nome.seta }}</a></th>
+                <th><a class="text-dark text-decoration-none" href="{{ cab.numero.url }}">Número {{ cab.numero.seta }}</a></th>
+                <th><a class="text-dark text-decoration-none" href="{{ cab.turma.url }}">Ano / Turno {{ cab.turma.seta }}</a></th>
+                <th><a class="text-dark text-decoration-none" href="{{ cab.data.url }}">Data {{ cab.data.seta }}</a></th>
+                <th class="text-center"><a class="text-dark text-decoration-none" href="{{ cab.tempo.url }}">Tempo Total {{ cab.tempo.seta }}</a></th>
+                <th class="text-center">Certas</th>
+                <th class="text-center"><a class="text-dark text-decoration-none" href="{{ cab.erros.url }}">Erros {{ cab.erros.seta }}</a></th>
+                <th class="text-center">Estado</th><th class="text-end"></th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for s in sessoes %}
+            <tr>
+                <td class="fw-semibold">{{ s.nome_aluno }}</td>
+                <td>{{ s.numero_aluno or '—' }}</td>
+                <td><span class="badge badge-sala">{{ s.grupo }}</span></td>
+                <td class="small">{{ s.inicio|data_pt }}</td>
+                <td class="text-center font-monospace fw-bold">{{ s.tempo_final|mmss if s.fim else '—' }}</td>
+                <td class="text-center">{{ s.n_certas }}/{{ s.n_respostas }}</td>
+                <td class="text-center">{% if s.erros %}<span class="text-danger fw-semibold">{{ s.erros }}</span>{% else %}<span class="text-success">0</span>{% endif %}</td>
+                <td class="text-center">
+                    {% if s.estado == 'concluida' %}<span class="badge text-bg-success">Concluída</span>
+                    {% elif s.estado == 'em_curso' %}<span class="badge text-bg-primary">Em curso</span>
+                    {% else %}<span class="badge text-bg-danger" title="Sem atividade há mais de {{ timeout_min }} min">Não completada</span>{% endif %}
+                </td>
+                <td class="text-end text-nowrap">
+                    <a href="/resultados/{{ s.id }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye me-1"></i>Ver Detalhes</a>
+                    <form method="post" action="/resultados/{{ s.id }}/eliminar" class="d-inline"
+                          onsubmit="return confirm('Eliminar a sessão de {{ s.nome_aluno|e }} e todas as respostas?');">
+                        <button class="btn btn-sm btn-outline-danger" title="Eliminar sessão"><i class="bi bi-trash"></i></button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" class="text-center text-muted py-4">Não há sessões registadas{{ ' com estes filtros' if filtro.q or filtro.ano or filtro.turno or filtro.estado }}.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="small text-muted mt-2">{{ sessoes|length }} sessão(ões). Tempo Total = tempo de jogo + {{ pen_s }} s por cada resposta errada. “Não completada” = sem fim e sem atividade há mais de {{ timeout_min }} min.</p>
+<script>
+    // pesquisa automática ao parar de escrever
+    (function () {
+        var q = document.getElementById('q'), t;
+        if (!q) return;
+        q.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { q.form.submit(); }, 600); });
+        if (q.value) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+    })();
+</script>
+{% endblock %}

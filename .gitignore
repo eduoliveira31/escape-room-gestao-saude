@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Bases de dados temporárias / backups (escaperoom.db e Build_WebGL/ NÃO são ignorados)
+*.db-journal
+*.db-wal
+*.db-shm
+*.bak
+*.backup
+escaperoom_backup*.db
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
